@@ -36,11 +36,22 @@ def count_dir(board, r, c, dr, dc):
         c = c + dc
     return count
 
-# [블록 5] 방금 둔 (r, c)로 이겼는가? : 4줄 × 양쪽 방향
+# [블록 5] 방금 둔 (r, c)로 이겼는가? : 4줄 × 양쪽 방향  [심화 A] 흑 · 백 분리
 def is_win(board, r, c):
+    stone = board[r][c]                         # 방금 둔 돌 : '흑' 또는 '백'
     for dr, dc in [(0, 1), (1, 0), (1, 1), (1, -1)]:
         total = 1 + count_dir(board, r, c, dr, dc) + count_dir(board, r, c, -dr, -dc)
-        if total >= WIN:
+        if stone == BLACK and total == WIN:     # 흑 : 정확히 5개만 승리
+            return True
+        if stone == WHITE and total >= WIN:     # 백 : 5개 이상(6목도) 승리
+            return True
+    return False
+
+# [블록 11] 장목(6개 이상)인가? : 한 줄이라도 WIN보다 길면 True   [심화 A 새로]
+def is_overline(board, r, c):
+    for dr, dc in [(0, 1), (1, 0), (1, 1), (1, -1)]:
+        total = 1 + count_dir(board, r, c, dr, dc) + count_dir(board, r, c, -dr, -dc)
+        if total > WIN:
             return True
     return False
 
@@ -90,3 +101,16 @@ def board_text(board):
             line.append(shape[board[r][c]])
         lines.append(f'{r:2} ' + ' '.join(line))
     return '\n'.join(lines)
+
+# [블록 12] 금지 자리인가? : 돌을 잠깐 놓아 보고, 금지인지 알려준 뒤 반드시 되돌린다  [심화 B 새로]
+def is_forbidden(board, r, c, stone):
+    if stone == WHITE:                              # [심화 A + B] 백은 금지 없음 → 맨 앞에서 False
+        return False
+    if not can_place(board, r, c):                  # 판 밖이거나 이미 돌이 있으면 금지가 아님
+        return False
+    board[r][c] = stone                             # ① 잠깐 놓아 보기
+    result = False
+    if not is_win(board, r, c):                     # 정확히 5목이면 금지 아님
+        result = is_overline(board, r, c) or is_double_three(board, r, c)   # 장목 · 3-3
+    board[r][c] = EMPTY                             # ② 반드시 되돌리기 (빈 칸으로)
+    return result
