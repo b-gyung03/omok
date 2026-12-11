@@ -47,7 +47,7 @@ def is_win(board, r, c):
             return True
     return False
 
-# [블록 11] 장목(6개 이상)인가? : 한 줄이라도 WIN보다 길면 True   [심화 A 새로]
+# [블록 11] 장목(6개 이상)인가? : 한 줄이라도 WIN보다 길면 True   [심화 A]
 def is_overline(board, r, c):
     for dr, dc in [(0, 1), (1, 0), (1, 1), (1, -1)]:
         total = 1 + count_dir(board, r, c, dr, dc) + count_dir(board, r, c, -dr, -dc)
@@ -102,9 +102,9 @@ def board_text(board):
         lines.append(f'{r:2} ' + ' '.join(line))
     return '\n'.join(lines)
 
-# [블록 12] 금지 자리인가? : 돌을 잠깐 놓아 보고, 금지인지 알려준 뒤 반드시 되돌린다  [심화 B 새로]
+# [블록 12] 금지 자리인가? : 돌을 잠깐 놓아 보고, 금지인지 알려준 뒤 반드시 되돌린다  [심화 B]
 def is_forbidden(board, r, c, stone):
-    if stone == WHITE:                              # [심화 A + B] 백은 금지 없음 → 맨 앞에서 False
+    if stone == WHITE:                              # 백은 금지 없음 → 맨 앞에서 False
         return False
     if not can_place(board, r, c):                  # 판 밖이거나 이미 돌이 있으면 금지가 아님
         return False
