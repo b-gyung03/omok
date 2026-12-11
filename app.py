@@ -22,7 +22,17 @@ def new_game(first):                              # 새 판 : 먼저 둘 돌을 
     st.session_state.stone = first
     st.session_state.result = ''                  # '' 진행 중 / '흑' / '백' / '무승부'
     st.session_state.msg = ''                     # 3-3 경고 문구
+    st.session_state.history = []                 # [미션1·2] 둔 순서 (r, c) 기록
     st.session_state.page = 'play'
+
+def undo():                                       # [미션2] 마지막 한 수 무르기
+    if not st.session_state.history:
+        return
+    r, c = st.session_state.history.pop()         # 마지막 수를 꺼내고
+    stone = st.session_state.board[r][c]          # 그 칸에 있던 돌 = 둔 사람
+    st.session_state.board[r][c] = EMPTY          # 칸을 비우고
+    st.session_state.stone = stone                # 차례도 그 사람에게 돌려줌
+    st.session_state.msg = ''
 
 def go_start():                                   # [새 게임] : 순서 선택 화면으로
     st.session_state.page = 'start'
@@ -49,24 +59,36 @@ else:
     done = st.session_state.result != ''
     if not done:
         st.write(f'**{MARK[st.session_state.stone]} {st.session_state.stone} 차례**입니다.')
+    history = st.session_state.history
+    if history:                                   # [미션1] 마지막 수 안내
+        lr, lc = history[-1]
+        st.caption(f'마지막 수 : {board[lr][lc]} ({lr},{lc}) · 총 {len(history)}수')
     if st.session_state.msg:
         st.warning(st.session_state.msg)
 
     for r in range(SIZE):
         cols = st.columns(SIZE, gap='small')
         for c in range(SIZE):
+            is_last = bool(history) and history[-1] == (r, c)   # [미션1] 방금 둔 칸?
             clicked = cols[c].button(MARK[board[r][c]], key=f'{r}-{c}',
+                                     type='primary' if is_last else 'secondary',
                                      use_container_width=True)
             if clicked and not done and board[r][c] == EMPTY:
                 stone = st.session_state.stone
                 board[r][c] = stone
+                history.append((r, c))                     # [미션2] 돌을 놓은 직후 기록
                 st.session_state.msg = ''
                 if is_win(board, r, c):
                     st.session_state.result = stone
                     st.session_state.wins[stone] += 1
-                elif is_double_three(board, r, c):
+                elif stone == BLACK and is_overline(board, r, c):      # [심화 A] 흑 장목 금지
+                    board[r][c] = EMPTY                    # 되돌리기
+                    history.pop()                          # 기록에서도 제거
+                    st.session_state.msg = '흑은 장목(6목 이상)을 둘 수 없습니다. 다른 곳에 두세요.'
+                elif stone == BLACK and is_double_three(board, r, c):  # [심화 A] 흑만 3-3 금지
                     board[r][c] = EMPTY                    # 3-3이면 되돌리기
-                    st.session_state.msg = '3-3 금지 자리입니다. 다른 곳에 두세요.'
+                    history.pop()                          # 기록에서도 제거
+                    st.session_state.msg = '흑은 3-3 금지 자리입니다. 다른 곳에 두세요.'
                 elif is_full(board):
                     st.session_state.result = '무승부'
                 else:
@@ -79,9 +101,11 @@ else:
     elif done:
         st.success(f'{st.session_state.result}이 이겼습니다!')
 
-    c1, c2 = st.columns(2)
-    c1.button('새 게임', on_click=go_start, use_container_width=True)
-    c2.button('처음으로 돌아가기', on_click=go_home, use_container_width=True)
+    c1, c2, c3 = st.columns(3)
+    c1.button('무르기', on_click=undo, disabled=done or not history,
+              use_container_width=True)
+    c2.button('새 게임', on_click=go_start, use_container_width=True)
+    c3.button('처음으로 돌아가기', on_click=go_home, use_container_width=True)
 
 # ④ 전적 · 게임 규칙 (항상 아래에)
 wins = st.session_state.wins
@@ -90,7 +114,9 @@ st.markdown('''
 **게임 규칙**
 - 15×15 판에 흑과 백이 번갈아 한 개씩 돌을 놓는다.
 - 가로 · 세로 · 대각선으로 5개를 먼저 이으면 승리한다.
-- 흑 · 백 모두 **3-3 금지** : 한 번에 열린 3을 두 줄 만드는 자리에는 둘 수 없다.
+- **흑** : 정확히 5개일 때만 승리한다. **3-3 금지**(열린 3을 두 줄 만드는 자리) · **장목 금지**(6개 이상 잇는 자리)
+- **백** : 5개 이상이면 승리한다(6목도 승). 3-3도 둘 수 있다.
+- [무르기] : 마지막 한 수를 되돌리고, 그 돌을 둔 사람이 다시 둔다. (승부가 난 뒤에는 불가)
 - [새 게임] : 전적은 그대로, 먼저 둘 돌을 다시 고른다.
 - [처음으로 돌아가기] : 전적을 0승부터 다시 시작한다.
 ''')
